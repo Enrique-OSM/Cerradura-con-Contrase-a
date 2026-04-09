@@ -15,23 +15,112 @@ byte columnsPins[COLUMNS] = {5, 4, 3, 2};
 
 Keypad keypad = Keypad(makeKeymap(keys), rowsPins, columnsPins, ROWS, COLUMNS);
 
+// --- Variables del Sistema de Contraseñas ---
+char passwordActual[10] = "1234"; // Contraseña por defecto
+byte longitudPassword = 4;
+
+char inputPassword[10];           // Guarda lo que el usuario va tecleando
+byte indiceInput = 0;             // Posición actual en el input
+
+byte intentosFallidos = 0;
+const byte MAX_INTENTOS = 3;      // Límite antes de que suene la alarma
+
+// --- Declaración de Funciones Preparadas ---
+void abrirPuerta();
+void errorPassword();
+void activarAlarma();
+void guardarPassword(char nuevaPassword[], byte longitud);
+byte leerPassword(char passwordRecuperada[]);
+
 void setup() {
-  // put your setup code here, to run once:
   Serial.begin(9600);
-  Serial.println("Teclado iniciado. Presiona una tecla:");
+  
+  // Intentamos leer la contraseña guardada
+  longitudPassword = leerPassword(passwordActual);
+  
+  if (longitudPassword == 0) {
+    // Si no había nada guardado en EEPROM, usamos la por defecto (1234)
+    strcpy(passwordActual, "1234");
+    longitudPassword = 4;
+    guardarPassword(passwordActual, longitudPassword);
+    Serial.println("Primera ejecucion: Password guardada por defecto (1234)");
+  } else {
+    Serial.print("Password cargada de EEPROM: ");
+    Serial.print(longitudPassword);
+    Serial.println(" digitos.");
+  }
+  
+  Serial.println("Teclado iniciado. Ingrese el PIN:");
 }
 
 void loop() {
-  // put your main code here, to run repeatedly:
-  // Guardamos en la variable 'key' el valor de la tecla presionada
   char key = keypad.getKey();
 
-  // Si se presionó alguna tecla (es decir, 'key' no está vacío), la imprimimos
+  // Si se presionó alguna tecla
   if (key) {
-    Serial.print("Tecla presionada: ");
-    Serial.println(key);
+    Serial.print("*"); // Mostramos asteriscos por seguridad (o la tecla misma)
+    
+    // Si se presiona '*' o '#' reiniciamos el intento de escritura actual
+    if (key == '*' || key == '#') {
+      Serial.println("\nEntrada cancelada. Ingrese el PIN de nuevo:");
+      indiceInput = 0;
+      inputPassword[0] = '\0';
+    } else {
+      // Guardamos la tecla en el arreglo
+      inputPassword[indiceInput] = key;
+      indiceInput++;
+      inputPassword[indiceInput] = '\0'; // Aseguramos que sea un string válido
+
+      // Verificamos si ya ingresó la cantidad correcta de dígitos
+      if (indiceInput == longitudPassword) {
+        Serial.println(); // Salto de línea
+        
+        // Comparamos el input con la contraseña guardada
+        if (strcmp(inputPassword, passwordActual) == 0) {
+          intentosFallidos = 0; // Reiniciar intentos
+          abrirPuerta();
+        } else {
+          intentosFallidos++;
+          if (intentosFallidos >= MAX_INTENTOS) {
+            activarAlarma();
+            // Despues de la alarma, podemos resetear los intentos fallidos
+            intentosFallidos = 0; 
+          } else {
+            errorPassword();
+            Serial.print("Intentos restantes: ");
+            Serial.println(MAX_INTENTOS - intentosFallidos);
+          }
+        }
+        
+        // Al terminar de verificar, limpiamos el input para la siguiente vez
+        indiceInput = 0;
+        inputPassword[0] = '\0';
+      }
+    }
   }
 }
+
+// --- Funciones Preparadas para Hardware (Cuerpo vacío por ahora) ---
+
+void abrirPuerta() {
+  Serial.println("Contrasena CORRECTA. Abriendo puerta...");
+  // TODO: Agregar logica de Servomotor aqui
+  // TODO: Agregar logica de LED Verde aqui
+}
+
+void errorPassword() {
+  Serial.println("Contrasena INCORRECTA.");
+  // TODO: Agregar logica de Buzzer (beep corto)
+  // TODO: Agregar logica de LED Rojo (parpadeo rápido)
+}
+
+void activarAlarma() {
+  Serial.println("¡ALARMA! 3 intentos fallidos. Sistema bloqueado temporalmente.");
+  // TODO: Agregar logica de Buzzer (sonido fuerte/constante)
+  // TODO: Agregar logica de LED Rojo
+}
+
+// --- Funciones de EEPROM ---
 
 void guardarPassword(char nuevaPassword[], byte longitud) {
   // 1. Guardamos el tamaño de la contraseña en el slot 0
@@ -39,12 +128,7 @@ void guardarPassword(char nuevaPassword[], byte longitud) {
   
   // 2. Guardamos cada carácter a partir del slot 1
   for (byte i = 0; i < longitud; i++) {
-    // Usamos (i + 1) para no sobreescribir el slot 0
-    if(i==0){
-      continue;
-    }
-
-    EEPROM.update(i, nuevaPassword[i]); 
+    EEPROM.update(i + 1, nuevaPassword[i]); 
   }
   
   Serial.print("Guardada password de ");
@@ -52,15 +136,10 @@ void guardarPassword(char nuevaPassword[], byte longitud) {
   Serial.println(" digitos.");
 }
 
-// --- FUNCIÓN PARA LEER ---
-// Retornamos el tamaño (byte) por si lo necesitas usar en otra parte del código
 byte leerPassword(char passwordRecuperada[]) {
   // 1. Leemos el tamaño guardado en el slot 0
   byte longitud = EEPROM.read(0); 
   
-  // Pequeña validación de seguridad: 
-  // Cuando una EEPROM es nueva de fábrica, todos sus valores son 255.
-  // Si leemos 255, asumimos que no hay contraseña guardada.
   if (longitud == 255) {
     longitud = 0;
   }
@@ -69,9 +148,7 @@ byte leerPassword(char passwordRecuperada[]) {
   for (byte i = 0; i < longitud; i++) {
     passwordRecuperada[i] = EEPROM.read(i + 1); 
   }
-  
-  // 3. Le agregamos el terminador nulo al final para que C++ sepa dónde acaba el texto
   passwordRecuperada[longitud] = '\0'; 
   
-  return longitud; // Devolvemos el tamaño leído
+  return longitud;
 }
