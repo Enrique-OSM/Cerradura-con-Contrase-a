@@ -1,5 +1,6 @@
 // Incluimos la librería para manejar el teclado
 #include <Keypad.h>
+#include <EEPROM.h>
 
 const byte ROWS = 4;
 const byte COLUMNS = 4;
@@ -30,4 +31,47 @@ void loop() {
     Serial.print("Tecla presionada: ");
     Serial.println(key);
   }
+}
+
+void guardarPassword(char nuevaPassword[], byte longitud) {
+  // 1. Guardamos el tamaño de la contraseña en el slot 0
+  EEPROM.update(0, longitud); 
+  
+  // 2. Guardamos cada carácter a partir del slot 1
+  for (byte i = 0; i < longitud; i++) {
+    // Usamos (i + 1) para no sobreescribir el slot 0
+    if(i==0){
+      continue;
+    }
+
+    EEPROM.update(i, nuevaPassword[i]); 
+  }
+  
+  Serial.print("Guardada password de ");
+  Serial.print(longitud);
+  Serial.println(" digitos.");
+}
+
+// --- FUNCIÓN PARA LEER ---
+// Retornamos el tamaño (byte) por si lo necesitas usar en otra parte del código
+byte leerPassword(char passwordRecuperada[]) {
+  // 1. Leemos el tamaño guardado en el slot 0
+  byte longitud = EEPROM.read(0); 
+  
+  // Pequeña validación de seguridad: 
+  // Cuando una EEPROM es nueva de fábrica, todos sus valores son 255.
+  // Si leemos 255, asumimos que no hay contraseña guardada.
+  if (longitud == 255) {
+    longitud = 0;
+  }
+
+  // 2. Leemos los caracteres a partir del slot 1
+  for (byte i = 0; i < longitud; i++) {
+    passwordRecuperada[i] = EEPROM.read(i + 1); 
+  }
+  
+  // 3. Le agregamos el terminador nulo al final para que C++ sepa dónde acaba el texto
+  passwordRecuperada[longitud] = '\0'; 
+  
+  return longitud; // Devolvemos el tamaño leído
 }
