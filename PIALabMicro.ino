@@ -25,6 +25,9 @@ byte indiceInput = 0;             // Posición actual en el input
 byte intentosFallidos = 0;
 const byte MAX_INTENTOS = 3;      // Límite antes de que suene la alarma
 
+byte contadorGato = 0;            // Contador de veces seguidas que se presiona '#'
+bool modoCambioPassword = false;  // Bandera de estado del sistema
+
 // --- Declaración de Funciones Preparadas ---
 void abrirPuerta();
 void errorPassword();
@@ -58,14 +61,39 @@ void loop() {
 
   // Si se presionó alguna tecla
   if (key) {
-    Serial.print("*"); // Mostramos asteriscos por seguridad (o la tecla misma)
     
-    // Si se presiona '*' o '#' reiniciamos el intento de escritura actual
+    // Contamos si es un '#' consecutivo
+    if (key == '#') {
+      contadorGato++;
+      if (contadorGato >= 4) {
+        Serial.println("\n\n--- MODO CAMBIO DE PASSWORD ACTIVADO ---");
+        Serial.println("Ingrese su nuevo PIN de 4 digitos:");
+        modoCambioPassword = true;
+        contadorGato = 0;           // Reiniciamos contadores
+        indiceInput = 0;
+        inputPassword[0] = '\0';
+        return; // Detenemos la logica del loop actual
+      }
+    } else {
+      contadorGato = 0; // Si fue cualquier otra tecla, reiniciamos el contador de gato
+    }
+
+    // Manejo de cancelación explicita o reinicio de input
     if (key == '*' || key == '#') {
-      Serial.println("\nEntrada cancelada. Ingrese el PIN de nuevo:");
+      if (key == '*') { // Solo mostramos mensaje explícito si es '*'
+        Serial.println("\n[Entrada cancelada]");
+        if (modoCambioPassword) {
+           Serial.println("Cambio de password cancelado. Ingrese su PIN normal:");
+           modoCambioPassword = false;
+        }
+      }
+      // Reiniciamos los intentos de escritura actuales (sirve tambien de forma oculta para '#')
       indiceInput = 0;
       inputPassword[0] = '\0';
+      
     } else {
+      Serial.print("*"); // Mostramos asteriscos por seguridad
+      
       // Guardamos la tecla en el arreglo
       inputPassword[indiceInput] = key;
       indiceInput++;
@@ -75,20 +103,30 @@ void loop() {
       if (indiceInput == longitudPassword) {
         Serial.println(); // Salto de línea
         
-        // Comparamos el input con la contraseña guardada
-        if (strcmp(inputPassword, passwordActual) == 0) {
-          intentosFallidos = 0; // Reiniciar intentos
-          abrirPuerta();
+        if (modoCambioPassword) {
+          // Estamos configurando una nueva contraseña!
+          strcpy(passwordActual, inputPassword);
+          guardarPassword(passwordActual, longitudPassword);
+          Serial.println("¡Contrasena cambiada con exito!");
+          Serial.println("Ingrese el nuevo PIN para habilitar el sistema:");
+          modoCambioPassword = false; // Volver al modo regular
+          
         } else {
-          intentosFallidos++;
-          if (intentosFallidos >= MAX_INTENTOS) {
-            activarAlarma();
-            // Despues de la alarma, podemos resetear los intentos fallidos
-            intentosFallidos = 0; 
+          // Comparamos el input con la contraseña guardada (modo regular)
+          if (strcmp(inputPassword, passwordActual) == 0) {
+            intentosFallidos = 0; // Reiniciar intentos
+            abrirPuerta();
           } else {
-            errorPassword();
-            Serial.print("Intentos restantes: ");
-            Serial.println(MAX_INTENTOS - intentosFallidos);
+            intentosFallidos++;
+            if (intentosFallidos >= MAX_INTENTOS) {
+              activarAlarma();
+              // Despues de la alarma, podemos resetear los intentos fallidos
+              intentosFallidos = 0; 
+            } else {
+              errorPassword();
+              Serial.print("Intentos restantes: ");
+              Serial.println(MAX_INTENTOS - intentosFallidos);
+            }
           }
         }
         
