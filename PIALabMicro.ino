@@ -44,7 +44,9 @@ byte leerPassword(char passwordRecuperada[]);
 
 void setup() {
   Serial.begin(9600);
-  
+  pinMode(ledVerde, OUTPUT);
+  pinMode(ledRojo, OUTPUT);
+  pinMode(buzzer, OUTPUT);
   // Intentamos leer la contraseña guardada
   longitudPassword = leerPassword(passwordActual);
   
@@ -150,12 +152,19 @@ void loop() {
 void abrirPuerta() {
   Serial.println("Contrasena CORRECTA. Abriendo puerta...");
   // TODO: Agregar logica de Servomotor aqui
-  // TODO: Agregar logica de LED Verde aqui
+  digitalWrite(ledVerde, HIGH);
+  delay(1000);
+  digitalWrite(ledVerde, LOW);
 }
 
 void errorPassword() {
   Serial.println("Contrasena INCORRECTA.");
   // TODO: Agregar logica de Buzzer (beep corto)
+  digitalWrite(ledRojo, HIGH);
+  digitalWrite(buzzer, HIGH);
+  delay(1000);
+  digitalWrite(ledRojo, LOW);
+  digitalWrite(buzzer, LOW);
   // TODO: Agregar logica de LED Rojo (parpadeo rápido)
 }
 
