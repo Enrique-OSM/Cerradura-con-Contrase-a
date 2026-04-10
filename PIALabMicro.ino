@@ -16,7 +16,7 @@ byte columnsPins[COLUMNS] = {5, 4, 3, 2};
 
 Keypad keypad = Keypad(makeKeymap(keys), rowsPins, columnsPins, ROWS, COLUMNS);
 
-// --- Variables del led bocina y motor ---
+// --- Variables de los leds, la bocina y el motor ---
 int ledVerde = 12;
 int ledRojo = A0;
 int buzzer = 11;
