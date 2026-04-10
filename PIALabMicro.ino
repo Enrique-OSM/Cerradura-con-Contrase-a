@@ -2,6 +2,7 @@
 #include <Keypad.h>
 #include <EEPROM.h>
 
+// --- Definición de Pines y Dimensiones ---
 const byte ROWS = 4;
 const byte COLUMNS = 4;
 char keys[ROWS][COLUMNS] = {
@@ -14,6 +15,12 @@ byte rowsPins[ROWS] = {9, 8, 7, 6};
 byte columnsPins[COLUMNS] = {5, 4, 3, 2};
 
 Keypad keypad = Keypad(makeKeymap(keys), rowsPins, columnsPins, ROWS, COLUMNS);
+
+// --- Variables del led bocina y motor ---
+int ledVerde = 12;
+int ledRojo = 13;
+int buzzer = 11;
+int servomotor = 10;
 
 // --- Variables del Sistema de Contraseñas ---
 char passwordActual[10] = "1234"; // Contraseña por defecto
