@@ -18,7 +18,7 @@ Keypad keypad = Keypad(makeKeymap(keys), rowsPins, columnsPins, ROWS, COLUMNS);
 
 // --- Variables del led bocina y motor ---
 int ledVerde = 12;
-int ledRojo = 13;
+int ledRojo = A0;
 int buzzer = 11;
 int servomotor = 10;
 
@@ -161,10 +161,10 @@ void errorPassword() {
   Serial.println("Contrasena INCORRECTA.");
   // TODO: Agregar logica de Buzzer (beep corto)
   digitalWrite(ledRojo, HIGH);
-  digitalWrite(buzzer, HIGH);
+  tone(buzzer, 440);
   delay(1000);
   digitalWrite(ledRojo, LOW);
-  digitalWrite(buzzer, LOW);
+  noTone(buzzer);
   // TODO: Agregar logica de LED Rojo (parpadeo rápido)
 }
 
