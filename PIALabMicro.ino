@@ -1,4 +1,4 @@
-// Incluimos la librería para manejar el teclado
+#include <Servo.h>
 #include <Keypad.h>
 #include <EEPROM.h>
 
@@ -20,7 +20,10 @@ Keypad keypad = Keypad(makeKeymap(keys), rowsPins, columnsPins, ROWS, COLUMNS);
 int ledVerde = 12;
 int ledRojo = A0;
 int buzzer = 11;
-int servomotor = 10;
+int servoPin = 10;
+int servoPos=0;
+int servoOpen=90;
+Servo myServo;
 
 // --- Variables del Sistema de Contraseñas ---
 char passwordActual[10] = "1234"; // Contraseña por defecto
@@ -47,6 +50,8 @@ void setup() {
   pinMode(ledVerde, OUTPUT);
   pinMode(ledRojo, OUTPUT);
   pinMode(buzzer, OUTPUT);
+  myServo.attach(servoPin);
+  myServo.write(servoPos);
   // Intentamos leer la contraseña guardada
   longitudPassword = leerPassword(passwordActual);
   
@@ -151,9 +156,10 @@ void loop() {
 
 void abrirPuerta() {
   Serial.println("Contrasena CORRECTA. Abriendo puerta...");
-  // TODO: Agregar logica de Servomotor aqui
+  myServo.write(servoOpen);
   digitalWrite(ledVerde, HIGH);
   delay(1000);
+  myServo.write(servoPos);
   digitalWrite(ledVerde, LOW);
 }
 
@@ -170,8 +176,11 @@ void errorPassword() {
 
 void activarAlarma() {
   Serial.println("¡ALARMA! 3 intentos fallidos. Sistema bloqueado temporalmente.");
-  // TODO: Agregar logica de Buzzer (sonido fuerte/constante)
-  // TODO: Agregar logica de LED Rojo
+  digitalWrite(ledRojo, HIGH);
+  tone(buzzer, 494);
+  delay(5000);
+  digitalWrite(ledRojo, LOW);
+  noTone(buzzer);
 }
 
 // --- Funciones de EEPROM ---
