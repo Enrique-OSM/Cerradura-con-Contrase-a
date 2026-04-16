@@ -1,5 +1,3 @@
-[cite_start]Aquí tienes el contenido completo para tu archivo **README.md**, estructurado profesionalmente y basado en la documentación técnica y el código de tu proyecto para el Laboratorio de Controladores y Microcontroladores[cite: 18, 114].
-
 ---
 
 # Cerradura Electrónica con Teclado y Contraseña
