@@ -1,5 +1,3 @@
----
-
 # Cerradura Electrónica con Teclado y Contraseña
 
 ## 📝 Descripción del Proyecto
