@@ -158,7 +158,7 @@ void abrirPuerta() {
   Serial.println("Contrasena CORRECTA. Abriendo puerta...");
   myServo.write(servoOpen);
   digitalWrite(ledVerde, HIGH);
-  delay(1000);
+  delay(2000);
   myServo.write(servoPos);
   digitalWrite(ledVerde, LOW);
 }
